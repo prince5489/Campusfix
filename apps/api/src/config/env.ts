@@ -27,7 +27,7 @@ const envSchema = z.object({
     .string()
     .transform((v) => v === "true")
     .default("false"),
-  STORAGE_MODE: z.enum(["local", "s3"]).default("local"),
+  STORAGE_MODE: z.enum(["local", "s3", "database"]).default("local"),
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default("ap-south-1"),
   S3_BUCKET: z.string().default("campusfix-attachments"),

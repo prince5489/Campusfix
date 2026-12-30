@@ -1,3 +1,4 @@
+import { prisma } from "../../config/prisma.js";
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
@@ -92,6 +93,11 @@ export async function storeFile(
   const ext = path.extname(originalName).toLowerCase();
   const storageKey = `${new Date().getUTCFullYear()}/${crypto.randomUUID()}${ext}`;
 
+  if (env.STORAGE_MODE === "database") {
+    await prisma.storedFile.create({ data: { key: storageKey, data: new Uint8Array(buffer) }, select: { key: true } });
+    return storageKey;
+  }
+
   if (env.STORAGE_MODE === "s3" && env.S3_BUCKET) {
     await getS3Client().send(
       new PutObjectCommand({
@@ -111,6 +117,11 @@ export async function storeFile(
 }
 
 export async function readStoredFile(storageKey: string): Promise<Buffer> {
+  if (env.STORAGE_MODE === "database") {
+    const file = await prisma.storedFile.findUnique({ where: { key: storageKey } });
+    if (!file) throw new AppError("FILE_NOT_FOUND", "Attachment file missing.", 404);
+    return Buffer.from(file.data);
+  }
   // Prevent path traversal
   const normalized = path.normalize(storageKey).replace(/^(\.\.(\/|\\|$))+/, "");
 
@@ -141,6 +152,10 @@ function localPath(key: string) {
 }
 
 export async function deleteStoredFile(key: string) {
+  if (env.STORAGE_MODE === "database") {
+    await prisma.storedFile.deleteMany({ where: { key } });
+    return;
+  }
   try {
     await fs.unlink(localPath(key));
     return;

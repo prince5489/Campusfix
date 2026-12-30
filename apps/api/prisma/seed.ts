@@ -12,8 +12,9 @@ function hashToken(token: string): string {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === "production" && await prisma.user.count()) return;
   const DEMO_PASSWORD=process.env.SEED_DEMO_PASSWORD;
-  const joinCode=process.env.SEED_JOIN_CODE?.trim().toUpperCase();
+  const joinCode=process.env.SEED_JOIN_CODE?.trim().toUpperCase().slice(0, 40);
   if(!DEMO_PASSWORD || DEMO_PASSWORD.length<12 || !joinCode || joinCode.length<3)
     throw new Error("Set SEED_DEMO_PASSWORD and SEED_JOIN_CODE before seeding a disposable database.");
   console.log("Seeding CampusFix demo database (idempotent)...");

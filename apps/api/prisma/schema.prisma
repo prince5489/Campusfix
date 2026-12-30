@@ -650,3 +650,8 @@ model AuditLog {
   @@index([action, createdAt])
   @@index([entityType, entityId])
 }
+
+model StoredFile {
+  key  String @id
+  data Bytes
+}
