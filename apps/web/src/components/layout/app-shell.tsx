@@ -29,6 +29,7 @@ export interface CurrentUser {
   fullName: string;
   role: "STUDENT" | "TECHNICIAN" | "FACILITY_MANAGER" | "ORG_ADMIN" | "SUPER_ADMIN";
   isPlatformAdmin: boolean;
+  hasOwnerRequest?: boolean;
   places?: Array<{ id: string; name: string; city: string | null }>;
   organization: { id: string; name: string; slug: string; joinCode: string; status: string } | null;
 }

@@ -1,3 +1,4 @@
+import { ownerRouter, placeCategories, makeJoinCode } from "./owners.js";
 import crypto from "crypto";
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
@@ -19,6 +20,7 @@ import { getActiveSseClientCount } from "../notifications/sse.js";
 import { writeAuditLog } from "../audit/audit.service.js";
 
 export const adminRouter = Router();
+adminRouter.use(ownerRouter);
 
 // --- Organization Admin endpoints ---
 adminRouter.get(
@@ -105,18 +107,9 @@ adminRouter.post("/organizations", requireAuth, requireSuperAdmin, async (req, r
   try {
     const {placeType,...parsed} = createOrganizationSchema.parse(req.body);
     const adminCode = "CF-" + crypto.randomBytes(10).toString("hex").toUpperCase();
-    const categories = [
-      ["Water and plumbing","plumbing-water"],["Power and lighting","electrical"],
-      ["Wi-Fi and internet","network-it"],["AC and ventilation","hvac-ac"],
-      ["Cleaning and waste","cleaning-sanitation"],["Furniture and repairs","furniture-civil"],
-      ["Safety and security","security-safety"],["Other","other"],
-      ...(placeType==="INSTITUTE" ? [["Lab equipment","lab-equipment"]] :
-        [["Food and mess","food"],["Laundry","laundry"]]),
-    ] as string[][];
-    // Avoid ambiguous characters when students type a code from a noticeboard.
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const categories = placeCategories(placeType);
     async function createCampus(attempt = 1): Promise<import("@prisma/client").Organization> {
-      const joinCode = Array.from({ length: 8 }, () => alphabet[crypto.randomInt(alphabet.length)]).join("");
+      const joinCode = makeJoinCode();
       try {
         return await prisma.organization.create({
           data: {
@@ -197,16 +190,23 @@ adminRouter.get("/admin/jobs", requireAuth, requireSuperAdmin, async (_req, res,
 adminRouter.get("/admin/health", requireAuth, requireSuperAdmin, async (_req, res, next) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    const [orgs, users, tickets] = await Promise.all([
+    res.set("Cache-Control", "private, no-store");
+    const [orgs, users, tickets, testAccounts] = await Promise.all([
       prisma.organization.count(),
       prisma.user.count(),
       prisma.ticket.count(),
+      prisma.user.findMany({
+        where: {email:{in:["student","student2","tech","tech.elec","manager","admin","superadmin"].map(name => name + "@campusfix.demo")}},
+        select: { email:true, fullName:true },
+        orderBy: { email:"asc" },
+      }),
     ]);
     return sendSuccess(res, "Platform health nominal.", {
       database: "connected",
       redis: isRedisAvailable() ? "connected" : "fallback-in-process",
       activeSseClients: getActiveSseClientCount(),
       totals: { orgs, users, tickets },
+      testAccounts,
       timestamp: new Date().toISOString(),
     });
   } catch (err) {

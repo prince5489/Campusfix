@@ -1,5 +1,6 @@
 "use client";
 
+import { OwnerRequests } from "./owner-requests";
 import { AddPlace } from "./add-place";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ export default function SuperAdminPage() {
     database: string;
     redis: string;
     activeSseClients: number;
+    testAccounts?: {email:string;fullName:string}[];
     totals: { orgs: number; users: number; tickets: number };
   }>({
     queryKey: ["super-health"],
@@ -82,6 +84,7 @@ export default function SuperAdminPage() {
           </div>
         )}
 
+        <OwnerRequests />
         <AddPlace />
         <Card>
           <div className="border-b border-[#e1ddea] px-5 py-3">
@@ -129,6 +132,21 @@ export default function SuperAdminPage() {
             </table>
           </div>
         </Card>
+        {!!healthQuery.data?.testAccounts?.length && (
+          <details className="rounded-2xl border border-gray-200 bg-white p-5">
+            <summary className="cursor-pointer text-sm font-semibold">Testing accounts</summary>
+            <p className="my-2 text-xs text-gray-600">Super Admin only. Select an email to copy it.</p>
+            {healthQuery.data.testAccounts.map(account => (
+              <div key={account.email} className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm">
+                <span>{account.fullName}</span>
+                <button className="break-all font-mono text-primary" onClick={async()=>{
+                  try {await navigator.clipboard.writeText(account.email);toast.success("Email copied.");}
+                  catch {toast.error("Select and copy the email manually.");}
+                }}>{account.email}</button>
+              </div>
+            ))}
+          </details>
+        )}
       </div>
     </AppShell>
   );

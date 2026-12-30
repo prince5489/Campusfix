@@ -40,7 +40,7 @@ Open [CampusFix](http://localhost:3000), [API health](http://localhost:4000/api/
 
 ### Try the demo
 
-Select a role under **Try a demo account** and enter the generated `SEED_DEMO_PASSWORD` from your local `apps/api/.env`. Use `SEED_JOIN_CODE` for student registration. The role picker fills only the demo email. Keep credentials out of screenshots and commits.
+Sign in with the local Super Admin email and the generated `SEED_DEMO_PASSWORD` from your local `apps/api/.env`. Testing accounts are listed only on the Super Admin dashboard. Keep credentials out of screenshots and commits.
 
 For a complete demo, use separate browser profiles for each role. In **Place setup → Technician specialties**, select the repair category for a technician. As the technician, select **Go on duty** for an eight-hour window. Submit a matching report as a student. If nobody is available, the ticket stays open for a manager or the next eligible technician.
 

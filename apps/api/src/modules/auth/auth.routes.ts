@@ -7,6 +7,7 @@ import {
   joinOrganizationSchema,
   loginSchema,
   registerSchema,
+  createOrganizationSchema,
   resetPasswordSchema,
 } from "@campusfix/shared";
 import { env } from "../../config/env.js";
@@ -83,12 +84,18 @@ async function issueSessionTokens(
   return { accessToken, refreshToken: rawRefresh };
 }
 
+const registration = registerSchema.extend({
+  ownerRequest: createOrganizationSchema.pick({ name: true, city: true, placeType: true }).required().optional(),
+});
+
 authRouter.post(
   "/register",
   rateLimit({ prefix: "auth_register", limit: 15, windowSeconds: 60 }),
   async (req, res, next) => {
     try {
-      const parsed = registerSchema.parse(req.body);
+      const parsed = registration.parse(req.body);
+      if (parsed.ownerRequest && parsed.organizationCode)
+        throw new AppError("INVALID_REQUEST", "Apply for a place separately from joining one.", 400);
       const existing = await prisma.user.findUnique({ where: { email: parsed.email } });
       if (existing) {
         throw new AppError("EMAIL_EXISTS", "An account with this email already exists.", 409);
@@ -133,6 +140,7 @@ authRouter.post(
             fullName: parsed.fullName,
             email: parsed.email,
             phone: parsed.phone,
+            ownerRequest: parsed.ownerRequest ? { create: parsed.ownerRequest } : undefined,
             passwordHash,
             status: "ACTIVE",
           },
@@ -199,6 +207,7 @@ authRouter.post(
       const user = await prisma.user.findUnique({
         where: { email: parsed.email },
         include: {
+          ownerRequest: { select: { status: true } },
           memberships: {
             where: { isActive: true },
             include: {
@@ -274,6 +283,7 @@ authRouter.post(
           isPlatformAdmin: user.isPlatformAdmin,
           organizationId: membership?.organizationId ?? null,
           organizationName: membership?.organization.name ?? null,
+          ownerStatus: user.ownerRequest?.status ?? null,
         },
         accessToken: tokens.accessToken,
       });
@@ -423,7 +433,7 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
     const org = req.auth!.organizationId
       ? await prisma.organization.findUnique({
           where: { id: req.auth!.organizationId },
-          select: { id: true, name: true, slug: true, joinCode: true, status: true },
+          select: { id: true, name: true, slug: true, joinCode: true, status: true, ownerRequest: { select: { userId: true } } },
         })
       : null;
 
@@ -439,7 +449,8 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
         role: req.auth!.role,
         isPlatformAdmin: req.auth!.isPlatformAdmin,
         departmentId: req.auth!.departmentId,
-        organization: org,
+        hasOwnerRequest: org?.ownerRequest?.userId === req.auth!.userId,
+        organization: org ? { ...org, ownerRequest: undefined } : null,
         places,
       },
     });
@@ -450,6 +461,8 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
 
 authRouter.post("/join-organization", requireAuth, rateLimit({prefix:"join_place",limit:15,windowSeconds:60}), async (req, res, next) => {
   try {
+    if (await prisma.ownerRequest.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } }))
+      throw new AppError("OWNER_ACCOUNT", "Use a student account to join another place.", 403);
     const placeId=typeof req.body?.placeId==="string"?req.body.placeId:null;
     if(placeId){
       const place=await prisma.organizationMembership.findFirst({

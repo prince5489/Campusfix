@@ -77,7 +77,31 @@ enum SlaJobStatus {
   FAILED
 }
 
+enum OwnerRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model OwnerRequest {
+  id             String             @id @default(cuid())
+  userId         String             @unique
+  name           String
+  city           String
+  placeType      String
+  status         OwnerRequestStatus @default(PENDING)
+  createdAt      DateTime           @default(now())
+  reviewedAt     DateTime?
+  organizationId String?            @unique
+  joinQr         String?
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
 model Organization {
+  ownerRequest OwnerRequest?
   id           String             @id @default(cuid())
   name         String
   slug         String             @unique
@@ -107,6 +131,7 @@ model Organization {
 }
 
 model User {
+  ownerRequest OwnerRequest?
   id                String     @id @default(cuid())
   email             String     @unique
   fullName          String

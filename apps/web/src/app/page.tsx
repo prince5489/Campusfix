@@ -1,7 +1,8 @@
+import { AppDownload } from "@/components/app-download";
 import { QrScanner } from "@/components/qr-scanner";
 import Link from "next/link";
 import {
-  Download,
+
   QrCode,
   Mic,
   Clock,
@@ -51,17 +52,7 @@ export default function LandingPage() {
             </Link>
           </nav>
           <div className="actions">
-            <a
-              className="app-download"
-              href="/CampusFix.apk"
-              download="CampusFix.apk"
-              aria-label="Download app for Android (APK, 3.5 MB)"
-              title="Download CampusFix for Android (APK, 3.5 MB)"
-            >
-              <Download size={16} aria-hidden="true" />
-              <span>Download app</span>
-              <span>Android</span>
-            </a>
+            <AppDownload />
             <Link href="/login">Log in</Link>
             <Link className="pill dark" href="/register">
               Get started <ArrowUpRight size={18} />
@@ -102,6 +93,9 @@ export default function LandingPage() {
                 </Link>
                 <QrScanner />
               </div>
+              <Link href="/register-place" className="owner-link">
+                Register your PG or campus <ArrowUpRight size={16} />
+              </Link>
             </div>
             <div className="art">
               <Campus />

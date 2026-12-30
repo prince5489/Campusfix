@@ -127,6 +127,9 @@ main .grid > .metric:nth-child(3n) {
   font-size: 13px;
   font-weight: 650;
 }
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  .home .app-download { display: none; }
+}
 .home .app-download:hover {
   background: var(--lime);
   text-decoration: none;
@@ -227,6 +230,14 @@ main .grid > .metric:nth-child(3n) {
   margin-top: 32px;
   gap: 16px;
   flex-wrap: wrap;
+}
+.home .owner-link {
+  display: inline-flex;
+  margin-top: 16px;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #57359e;
 }
 .art {
   position: relative;

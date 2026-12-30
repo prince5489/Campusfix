@@ -6,5 +6,6 @@
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#d7cbff",
+  "related_applications": [{ "platform": "play", "id": "app.mycampusfix.android" }],
   "icons": []
 }

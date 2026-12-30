@@ -25,8 +25,7 @@ async function login(page: Page, user: string, path: string) {
     if (r.status() >= 400) console.log(r.status(), r.url());
   });
   await page.goto("/login");
-  await page.getByText("Try a demo account").click();
-  await page.getByText(user + "@campusfix.demo", { exact: true }).click();
+  await page.locator("#email").fill(user + "@campusfix.demo");
   await page.locator("#password").fill(process.env.SEED_DEMO_PASSWORD!);
   await button(page, "Sign In").click();
   await page.waitForURL("**/" + path);
@@ -149,8 +148,7 @@ test("QR login, offline queue and manual sync", async ({ page, context }) => {
   const qr = "/qr/demo-hostel-a-f2-washroom";
   await visit(page, qr);
   await page.getByRole("link", { name: "Sign In" }).click();
-  await page.getByText("Try a demo account").click();
-  await page.getByText("student@campusfix.demo", { exact: true }).click();
+  await page.locator("#email").fill("student@campusfix.demo");
   await page.locator("#password").fill(process.env.SEED_DEMO_PASSWORD!);
   await button(page, "Sign In").click();
   await page.waitForURL("**" + qr);

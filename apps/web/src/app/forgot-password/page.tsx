@@ -38,7 +38,7 @@ export default function ForgotPasswordPage() {
         <p className="mt-1 text-sm text-[#625c70]">
           {delivery === "checking" && "Checking email availability…"}
           {delivery === "offline" && "Could not reach the server. Refresh to try again."}
-          {delivery === "simulation" && "Password reset emails are unavailable on this demo. Contact your place manager for help."}
+          {delivery === "simulation" && "Password reset emails are currently unavailable. Contact your place manager for help."}
           {delivery === "smtp" && "Enter your registered email address to request a password reset link."}
         </p>
         {error && <p role="alert">Could not request a reset. Please try again.</p>}

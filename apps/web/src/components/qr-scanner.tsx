@@ -62,11 +62,12 @@ export function QrScanner() {
     } catch {
       return false;
     }
-    if (url.origin !== location.origin || !/^\/qr\/[a-zA-Z0-9_-]{1,160}\/?$/.test(url.pathname))
-      return false;
+    const join = url.pathname === "/register" && /^#join=[A-Z2-9]{8}$/.test(url.hash);
+    const room = /^\/qr\/[a-zA-Z0-9_-]{1,160}\/?$/.test(url.pathname);
+    if (url.origin !== location.origin || (!join && !room)) return false;
     stop();
     dialog.current?.close();
-    router.push(url.pathname);
+    router.push(join ? url.pathname + url.hash : url.pathname);
     return true;
   }
   function fail(text: string) {
@@ -105,7 +106,7 @@ export function QrScanner() {
       await player.play();
       const decode = await readCode();
       if (id !== session.current) return;
-      setMessage("Point the camera at your room’s CampusFix QR code.");
+      setMessage("Point the camera at a CampusFix room or student join QR code.");
       function scan() {
         if (id !== session.current) return;
         try {

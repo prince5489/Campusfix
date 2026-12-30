@@ -8,15 +8,6 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
 
-const DEMO_ACCOUNTS = [
-  { role: "Student", email: "student@campusfix.demo" },
-  { role: "Electrical technician", email: "tech.elec@campusfix.demo" },
-  { role: "Technician", email: "tech@campusfix.demo" },
-  { role: "Facility Manager", email: "manager@campusfix.demo" },
-  { role: "Org Admin", email: "admin@campusfix.demo" },
-  { role: "Super Admin", email: "superadmin@campusfix.demo" },
-];
-
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -29,13 +20,14 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiFetch<{ user: { role: string } }>("/auth/login", {
+      const data = await apiFetch<{ user: { role: string; ownerStatus?: string } }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
       toast.success("Signed in to CampusFix.");
       const role = data.user.role;
-      if (role === "SUPER_ADMIN") router.push("/super-admin");
+      if (data.user.ownerStatus && data.user.ownerStatus !== "APPROVED") router.push("/owner-status");
+      else if (role === "SUPER_ADMIN") router.push("/super-admin");
       else if (role === "ORG_ADMIN") router.push("/admin");
       else if (role === "FACILITY_MANAGER") router.push("/manager");
       else if (role === "TECHNICIAN") router.push("/technician");
@@ -119,28 +111,9 @@ export default function LoginPage() {
           </p>
         </Card>
 
-        <Card className="p-4">
-          <details>
-            <summary className="cursor-pointer text-sm font-semibold">Try a demo account</summary>
-            <p className="mt-2 text-xs text-gray-600">Select a role. The project owner’s demo password is required.</p>
-            <div className="mt-2 grid gap-1.5">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword("");
-                  }}
-                  className="flex items-center flex-wrap justify-between gap-1 rounded-xl border border-gray-200 bg-gray-50 px-2.5 py-2.5 text-left text-xs hover:bg-[#eee7ff]"
-                >
-                  <span className="font-medium text-[#211e29]">{acc.role}</span>
-                  <span className="font-mono text-[#625c70]">{acc.email}</span>
-                </button>
-              ))}
-            </div>
-          </details>
-        </Card>
+        <Link href="/register-place" className="block text-center text-sm font-semibold text-primary hover:underline">
+          Register your PG or campus
+        </Link>
       </div>
     </div>
   );
