@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { demoEmails } from "../src/config/demo.js";
 import crypto from "crypto";
 import argon2 from "argon2";
 import { PrismaClient, RoleKey, TicketPriority, TicketStatus } from "@prisma/client";
@@ -11,8 +12,42 @@ function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+// Production reseeding is disabled. A new operator-supplied ID rotates only
+// the original verified demo accounts, once, without changing any place data.
+async function rotateDemoPasswords() {
+  const id = process.env.DEMO_ROTATION_ID;
+  if (!id) return;
+  const password = process.env.SEED_DEMO_PASSWORD;
+  if (!password || password.length < 16) throw new Error("Missing demo credential");
+  const marker = { action: "DEMO_PASSWORD_ROTATION", entityType: "DemoAccounts", entityId: id };
+  if (await prisma.auditLog.findFirst({ where: marker })) return;
+  const hash = await argon2.hash(password, { type: argon2.argon2id });
+  await prisma.$transaction(async tx => {
+    if (await tx.auditLog.findFirst({ where: marker })) return;
+    const users = await tx.user.findMany({
+      where: {
+        email: { in: demoEmails }, emailVerifiedAt: { not: null },
+        memberships: { some: { organization: { slug: "bit-pune" } } },
+      },
+      select: { id: true },
+    });
+    if (users.length !== demoEmails.length) throw new Error("Unexpected demo account set");
+    const ids = { in: users.map(user => user.id) };
+    await tx.user.updateMany({ where: { id: ids }, data: {
+      passwordHash: hash, failedLoginCount: 0, lockedUntil: null,
+    } });
+    await tx.refreshToken.updateMany({
+      where: { userId: ids, revokedAt: null }, data: { revokedAt: new Date() },
+    });
+    await tx.passwordResetToken.updateMany({
+      where: { userId: ids, usedAt: null }, data: { usedAt: new Date() },
+    });
+    await tx.auditLog.create({ data: marker });
+  }, { isolationLevel: "Serializable" });
+}
+
 async function main() {
-  if (process.env.NODE_ENV === "production" && await prisma.user.count()) return;
+  if (process.env.NODE_ENV === "production" && await prisma.user.count()) return rotateDemoPasswords();
   const DEMO_PASSWORD=process.env.SEED_DEMO_PASSWORD;
   const joinCode=process.env.SEED_JOIN_CODE?.trim().toUpperCase().slice(0, 40);
   if(!DEMO_PASSWORD || DEMO_PASSWORD.length<12 || !joinCode || joinCode.length<3)

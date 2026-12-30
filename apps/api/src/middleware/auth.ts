@@ -1,3 +1,4 @@
+import { demoRotation } from "../config/demo.js";
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import type { RoleKey } from "@campusfix/shared";
@@ -29,6 +30,7 @@ declare global {
 }
 
 interface JwtAccessPayload {
+  rotation?: string;
   sub: string;
   email: string;
   orgId?: string | null;
@@ -37,7 +39,7 @@ interface JwtAccessPayload {
 }
 
 export function signAccessToken(payload: JwtAccessPayload): string {
-  return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
+  return jwt.sign({ ...payload, rotation: demoRotation(payload.email) }, env.JWT_ACCESS_SECRET, {
     expiresIn: env.ACCESS_TOKEN_TTL as jwt.SignOptions["expiresIn"],
   });
 }
@@ -84,7 +86,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       },
     });
 
-    if (!user) {
+    if (!user || decoded.rotation !== demoRotation(user.email)) {
       throw new AppError("UNAUTHORIZED", "Account not found.", 401);
     }
     if (user.status === "SUSPENDED") {

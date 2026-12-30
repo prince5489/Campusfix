@@ -1,3 +1,4 @@
+import { demoEmails } from "../../config/demo.js";
 import { ownerRouter, placeCategories, makeJoinCode } from "./owners.js";
 import crypto from "crypto";
 import { Prisma } from "@prisma/client";
@@ -196,7 +197,7 @@ adminRouter.get("/admin/health", requireAuth, requireSuperAdmin, async (_req, re
       prisma.user.count(),
       prisma.ticket.count(),
       prisma.user.findMany({
-        where: {email:{in:["student","student2","tech","tech.elec","manager","admin","superadmin"].map(name => name + "@campusfix.demo")}},
+        where: {email:{in:demoEmails}},
         select: { email:true, fullName:true },
         orderBy: { email:"asc" },
       }),
