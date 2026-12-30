@@ -1,0 +1,1 @@
+ALTER TABLE "Invitation" ADD COLUMN "specialtyId" TEXT REFERENCES "TicketCategory"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -44,3 +44,12 @@ export function emitSseToUsers(userIds: string[], payload: SseEventPayload): voi
 export function getActiveSseClientCount(): number {
   return clients.size;
 }
+
+export function disconnectStaff(userId: string, organizationId: string) {
+  for (const client of clients) {
+    if (client.userId === userId && client.organizationId === organizationId) {
+      clients.delete(client);
+      client.res.end();
+    }
+  }
+}

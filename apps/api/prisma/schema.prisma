@@ -241,6 +241,8 @@ model PasswordResetToken {
 }
 
 model Invitation {
+  specialtyId String?
+  specialty TicketCategory? @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
   id             String    @id @default(cuid())
   organizationId String
   code           String    @unique
@@ -398,6 +400,7 @@ model AssetMaintenanceSchedule {
 }
 
 model TicketCategory {
+  invitations Invitation[]
   specialists OrganizationMembership[]
   id             String   @id @default(cuid())
   organizationId String

@@ -24,7 +24,7 @@ export default function RegistrationForm({
   useEffect(() => {
     if (owner) return;
     function applyCode() {
-      const match = /^#join=([A-Z2-9]{8})$/.exec(window.location.hash);
+      const match = /^#join=((?:[A-Z2-9]{8}|CF-[A-F0-9]{32}))$/.exec(window.location.hash);
       if (match) setOrganizationCode(match[1]!);
     }
     applyCode();

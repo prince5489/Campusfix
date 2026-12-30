@@ -62,7 +62,7 @@ export function QrScanner() {
     } catch {
       return false;
     }
-    const join = url.pathname === "/register" && /^#join=[A-Z2-9]{8}$/.test(url.hash);
+    const join = url.pathname === "/register" && /^#join=(?:[A-Z2-9]{8}|CF-[A-F0-9]{32})$/.test(url.hash);
     const room = /^\/qr\/[a-zA-Z0-9_-]{1,160}\/?$/.test(url.pathname);
     if (url.origin !== location.origin || (!join && !room)) return false;
     stop();

@@ -1,3 +1,8 @@
+import QRCode from "qrcode";
+import {z} from "zod";
+import {env} from "../../config/env.js";
+import {AppError} from "../../config/errors.js";
+import {staffRouter} from "./staff.js";
 import { demoEmails } from "../../config/demo.js";
 import { ownerRouter, placeCategories, makeJoinCode } from "./owners.js";
 import crypto from "crypto";
@@ -22,13 +27,14 @@ import { writeAuditLog } from "../audit/audit.service.js";
 
 export const adminRouter = Router();
 adminRouter.use(ownerRouter);
+adminRouter.use(staffRouter);
 
 // --- Organization Admin endpoints ---
 adminRouter.get(
   "/invitations",
   requireAuth,
   requireOrgContext,
-  requireRoles("ORG_ADMIN", "FACILITY_MANAGER", "SUPER_ADMIN"),
+  requireRoles("ORG_ADMIN", "SUPER_ADMIN"),
   async (req, res, next) => {
     try {
       const items = await prisma.invitation.findMany({
@@ -50,19 +56,28 @@ adminRouter.post(
   requireRoles("ORG_ADMIN", "SUPER_ADMIN"),
   async (req, res, next) => {
     try {
-      const parsed = createInvitationSchema.parse(req.body);
-      const code = `CF-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+      const parsed = createInvitationSchema.extend({specialtyId:z.string().min(1).optional()}).parse(req.body);
+      if (!req.auth!.organizationId) throw new AppError("NO_PLACE","Select a place first.");
+      if (parsed.specialtyId && (parsed.roleKey !== "TECHNICIAN" || !(await prisma.ticketCategory.findFirst({
+        where:{id:parsed.specialtyId,organizationId:req.auth!.organizationId}
+      })))) throw new AppError("INVALID_SPECIALTY","Select a specialty from this place.");
+      if(parsed.email && await prisma.user.findUnique({where:{email:parsed.email}}))
+        throw new AppError("EMAIL_EXISTS","Use an email that is not already registered.",409);
+      const code = `CF-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
+      const link = new URL("/register#join="+code,env.WEB_URL).href;
+      const qr = await QRCode.toDataURL(link,{width:480,margin:4});
       const inv = await prisma.invitation.create({
         data: {
           organizationId: req.auth!.organizationId!,
           code,
           email: parsed.email,
           roleKey: parsed.roleKey,
+          specialtyId: parsed.specialtyId,
           createdById: req.auth!.userId,
           expiresAt: new Date(Date.now() + parsed.expiresInDays * 24 * 60 * 60 * 1000),
         },
       });
-      return sendSuccess(res, "Invitation code created.", inv, 201);
+      return sendSuccess(res, "Invitation code created.", {...inv,link,qr}, 201);
     } catch (err) {
       return next(err);
     }

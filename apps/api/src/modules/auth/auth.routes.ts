@@ -107,6 +107,7 @@ authRouter.post(
       let assignedRole: "STUDENT" | "TECHNICIAN" | "FACILITY_MANAGER" | "ORG_ADMIN" = "STUDENT";
 
       let invitationId:string|undefined;
+      let specialtyId:string|null=null;
       if (parsed.organizationCode) {
         const code = parsed.organizationCode.trim().toUpperCase();
         const inv = await prisma.invitation.findFirst({
@@ -116,6 +117,7 @@ authRouter.post(
         if (inv && inv.organization.status === "ACTIVE") {
           if(inv.email && inv.email.toLowerCase()!==parsed.email.toLowerCase()) throw new AppError("INVALID_CODE","Use the email address this invitation was issued to.",400);
           invitationId=inv.id;
+          if(inv.roleKey==="TECHNICIAN") specialtyId=inv.specialtyId;
           joinedOrg = { id: inv.organizationId, name: inv.organization.name };
           assignedRole =
             inv.roleKey === "SUPER_ADMIN" ? "STUDENT" : inv.roleKey;
@@ -152,7 +154,7 @@ authRouter.post(
             data: {
               organizationId: joinedOrg.id,
               userId: created.id,
-              roleId: roleRecord.id,
+              roleId: roleRecord.id, specialtyId,
             },
           });
         }
@@ -505,6 +507,7 @@ authRouter.post("/join-organization", requireAuth, rateLimit({prefix:"join_place
           organizationId: org.id,
           userId: req.auth!.userId,
           roleId: role.id,
+          specialtyId: roleKey==="TECHNICIAN" ? inv?.specialtyId : null,
         },
       });
       if(!joined.isActive||joined.roleId!==role.id)throw new AppError("INVALID_PLACE","Please contact the manager about your membership.",403);

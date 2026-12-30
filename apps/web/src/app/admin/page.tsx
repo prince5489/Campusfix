@@ -1,5 +1,6 @@
 "use client";
 
+import {Staff} from "./staff";
 import Image from "next/image";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ export default function OrgAdminPage() {
       department: { id: string; name: string } | null;
     }>;
     categories: Array<{
+      slug:string;
       id: string;
       name: string;
       departmentId: string | null;
@@ -122,12 +124,7 @@ export default function OrgAdminPage() {
                 <Button onClick={() => generateInvite("STUDENT")}>
                   Generate Student Invite
                 </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => generateInvite("TECHNICIAN")}
-                >
-                  Invite technician
-                </Button>
+
               </>
             )}
           </div>
@@ -195,6 +192,7 @@ export default function OrgAdminPage() {
           </Card>
         )}
 
+        {me.data?.user.role==="ORG_ADMIN" && <Staff categories={team.data?.categories??[]}/>}
         <details className="rounded-2xl border border-gray-200 bg-white p-5">
           <summary className="cursor-pointer font-semibold text-sm">
             Technician specialties ({team.data?.technicians.length ?? 0})
