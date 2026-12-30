@@ -66,7 +66,7 @@ export default function RegistrationForm({
       toast.success("Account created successfully!");
       router.push(
         user.role === "ORG_ADMIN"
-          ? "/admin"
+          ? "/manager"
           : user.role === "TECHNICIAN"
             ? "/technician"
             : user.role === "FACILITY_MANAGER"

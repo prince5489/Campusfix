@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { Download } from "lucide-react";
 
 const packageId = "app.mycampusfix.android";
@@ -20,14 +21,20 @@ export function AppDownload() {
       const display = window.matchMedia(
         "(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)",
       );
+      let launched = fromApp || nav.standalone || display.matches;
       try {
-        if (fromApp || display.matches)
-          sessionStorage.setItem("campusfix-app", "1");
-        if (sessionStorage.getItem("campusfix-app")) return;
-      } catch {
-        /* Storage may be disabled. */
+        if (launched) sessionStorage.setItem("campusfix-app", "1");
+        launched ||= !!sessionStorage.getItem("campusfix-app");
+      } catch { /* Storage may be disabled. */ }
+      if (launched) {
+        try {
+          const {user} = await apiFetch<{user:{role:string}}> ("/auth/me");
+          if (active && location.pathname === "/" && !location.hash &&
+              ["ORG_ADMIN","FACILITY_MANAGER"].includes(user.role))
+            location.replace("/manager");
+        } catch { /* Signed-out visitors can still open the login page. */ }
+        return;
       }
-      if (fromApp || nav.standalone || display.matches) return;
       try {
         const installed = await nav.getInstalledRelatedApps?.();
         if (installed?.some((app) => app.id === packageId)) return;

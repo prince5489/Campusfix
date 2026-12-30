@@ -7,7 +7,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, XCircle, Send, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, type CurrentUser } from "@/components/layout/app-shell";
-import { API_BASE, apiFetch, formatDateTime } from "@/lib/api";
+import { Attachment } from "@/components/tickets/attachment";
+import { apiFetch, formatDateTime } from "@/lib/api";
 import {
   Button,
   Card,
@@ -201,14 +202,7 @@ export default function TicketDetailPage() {
                 <ul className="mt-2 space-y-1 text-sm">
                   {t.attachments.map((a) => (
                     <li key={a.id}>
-                      <a
-                        href={`${API_BASE}/uploads/${a.id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[#613ab7] hover:underline"
-                      >
-                        {a.originalName} ({a.kind.toLowerCase().replaceAll("_", " ")})
-                      </a>
+                      <Attachment file={a} />
                     </li>
                   ))}
                 </ul>

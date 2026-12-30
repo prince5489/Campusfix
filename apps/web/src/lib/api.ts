@@ -23,7 +23,7 @@ async function refreshSession() {
   return refresh;
 }
 
-export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+export async function apiResponse(path: string, options: RequestInit = {}) {
   const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const before = generation;
   const send = () =>
@@ -43,6 +43,11 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
     (generation !== before || (await refreshSession()))
   )
     res = await send();
+  return res;
+}
+
+export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+  const res = await apiResponse(path, options);
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.success) {
     const err = new Error(json?.error?.message ?? `Request failed (${res.status})`) as Error & {

@@ -2,7 +2,7 @@
   "name": "CampusFix — Student living",
   "short_name": "CampusFix",
   "description": "Report, track, and verify repairs at PGs, hostels, institutes and shared homes including QR reporting and offline drafts.",
-  "start_url": "/student",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#d7cbff",

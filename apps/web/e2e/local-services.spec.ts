@@ -164,6 +164,19 @@ test("student ownership, confirmation, S3 cleanup, SMTP alerts and Redis worker"
     expect((await (await client.get(api + "uploads/" + record.id)).body()).equals(file.buffer)).toBe(
       true,
     );
+    const owner = await page.context().browser()!.newPage({viewport:{width:360,height:800}});
+    try {
+      await login(owner.request, "admin");
+      await owner.goto("/tickets/" + ticket.id);
+      await owner.context().clearCookies({name:"cf_access_token"});
+      const preview = owner.getByRole("button", {name:/test.png/});
+      await preview.click();
+      await expect.poll(() => owner.locator("dialog img").evaluate((img: HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+      await owner.getByRole("button",{name:"Close",exact:true}).click();
+      await owner.route("**/uploads/*",route=>route.fulfill({status:404}));
+      await preview.click();
+      await expect(owner.locator("dialog [role=alert]")).toBeVisible();
+    } finally { await owner.close(); }
     await login(other, "student2");
     const similar=await other.post(api+"ai/find-similar",{data:{text:ticket.title}});
     expect((await similar.json()).data.matches).not.toContainEqual(expect.objectContaining({id:ticket.id}));

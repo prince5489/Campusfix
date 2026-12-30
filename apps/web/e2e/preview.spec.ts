@@ -54,7 +54,8 @@ test("public pages and account access", async ({ page }) => {
 });
 
 test("administration", async ({ page, browser }) => {
-  await login(page, "admin", "admin");
+  await login(page, "admin", "manager");
+  await page.goto("/admin");
   await expect(page.locator("main img").first()).toBeVisible();
   await button(page, "Generate Student Invite").click();
   await expect(page.getByText(/New Invitation Code/)).toBeVisible();

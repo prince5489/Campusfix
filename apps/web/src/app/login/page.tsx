@@ -28,7 +28,7 @@ export default function LoginPage() {
       const role = data.user.role;
       if (data.user.ownerStatus && data.user.ownerStatus !== "APPROVED") router.push("/owner-status");
       else if (role === "SUPER_ADMIN") router.push("/super-admin");
-      else if (role === "ORG_ADMIN") router.push("/admin");
+      else if (role === "ORG_ADMIN") router.replace("/manager");
       else if (role === "FACILITY_MANAGER") router.push("/manager");
       else if (role === "TECHNICIAN") router.push("/technician");
       else {

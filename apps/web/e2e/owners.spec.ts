@@ -113,7 +113,8 @@ test("owner approval releases the QR and registers a student in the correct PG",
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
     await page.getByRole("button", { name: "Sign In" }).click();
-    await page.waitForURL("**/admin", { timeout: 12000 });
+    await page.waitForURL("**/manager", { timeout: 12000 });
+    await page.goto("/admin");
     await expect(page.getByAltText("Student registration QR")).toBeVisible();
   } finally {
     await admin.close();

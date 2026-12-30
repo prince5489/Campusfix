@@ -98,10 +98,11 @@ uploadsRouter.get("/:id", requireAuth, async (req, res, next) => {
     const buffer = await readStoredFile(attachment.storageKey);
     res.setHeader("Content-Type", attachment.mimeType);
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader(
-      "Content-Disposition",
-      `inline; filename="${attachment.originalName.replace(/["\r\n]/g, "")}"`
-    );
+    res.setHeader("Cache-Control", "private, no-store");
+    // Encode Unicode names and strip control characters before sending headers.
+    const name = Buffer.from(attachment.originalName).toString("utf8").replace(/[\x00-\x1f\x7f]/g, "_");
+    const encoded = encodeURIComponent(name).replace(/['()*]/g, c => "%" + c.charCodeAt(0).toString(16));
+    res.setHeader("Content-Disposition", "inline; filename*=UTF-8''" + encoded);
     return res.send(buffer);
   } catch (err) {
     return next(err);
