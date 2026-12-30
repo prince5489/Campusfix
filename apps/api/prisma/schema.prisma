@@ -1,0 +1,652 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum OrganizationStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  SUSPENDED
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum RoleKey {
+  STUDENT
+  TECHNICIAN
+  FACILITY_MANAGER
+  ORG_ADMIN
+  SUPER_ADMIN
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  ACKNOWLEDGED
+  IN_PROGRESS
+  ON_HOLD
+  RESOLUTION_PENDING
+  RESOLVED
+  CLOSED
+  REOPENED
+  CANCELLED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AssetStatus {
+  OPERATIONAL
+  UNDER_MAINTENANCE
+  OUT_OF_SERVICE
+  DECOMMISSIONED
+}
+
+enum AttachmentKind {
+  COMPLAINT_PHOTO
+  BEFORE_PHOTO
+  AFTER_PHOTO
+  RESOLUTION_EVIDENCE
+  OTHER
+}
+
+enum SlaJobType {
+  ACK_REMINDER
+  ACK_BREACH
+  RES_REMINDER
+  RES_BREACH
+}
+
+enum SlaJobStatus {
+  SCHEDULED
+  PROCESSED
+  CANCELLED
+  FAILED
+}
+
+model Organization {
+  id           String             @id @default(cuid())
+  name         String
+  slug         String             @unique
+  joinCode     String             @unique
+  city         String?
+  state        String?
+  contactEmail String?
+  plan         String             @default("STANDARD")
+  status       OrganizationStatus @default(PENDING_APPROVAL)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  memberships    OrganizationMembership[]
+  invitations    Invitation[]
+  departments    Department[]
+  buildings      Building[]
+  assets         Asset[]
+  categories     TicketCategory[]
+  slaPolicies    SlaPolicy[]
+  tickets        Ticket[]
+  incidentGroups TicketIncidentGroup[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  qrTokens       QrLocationToken[]
+
+  @@index([status])
+}
+
+model User {
+  id                String     @id @default(cuid())
+  email             String     @unique
+  fullName          String
+  phone             String?
+  passwordHash      String
+  status            UserStatus @default(ACTIVE)
+  emailVerifiedAt   DateTime?
+  failedLoginCount  Int        @default(0)
+  lockedUntil       DateTime?
+  isPlatformAdmin   Boolean    @default(false)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  memberships          OrganizationMembership[]
+  refreshTokens        RefreshToken[]
+  passwordResetTokens  PasswordResetToken[]
+  reportedTickets      Ticket[]                 @relation("TicketReporter")
+  assignedTickets      TicketAssignment[]       @relation("TicketTechnician")
+  assignedByRecords    TicketAssignment[]       @relation("TicketAssigner")
+  ticketComments       TicketComment[]
+  statusChanges        TicketStatusHistory[]
+  uploadedAttachments  TicketAttachment[]
+  notifications        Notification[]
+  feedbacks            Feedback[]
+  auditLogs            AuditLog[]
+  createdInvitations   Invitation[]
+
+  @@index([status])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  key         RoleKey  @unique
+  name        String
+  description String
+  createdAt   DateTime @default(now())
+
+  memberships OrganizationMembership[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  description String
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model OrganizationMembership {
+  id             String      @id @default(cuid())
+  organizationId String
+  userId         String
+  roleId         String
+  availableUntil DateTime?
+  specialtyId    String?
+  specialty      TicketCategory? @relation(fields:[specialtyId], references:[id], onDelete:SetNull)
+  departmentId   String?
+  isActive       Boolean     @default(true)
+  joinedAt       DateTime    @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, userId])
+  @@index([userId, isActive])
+  @@index([organizationId, roleId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Invitation {
+  id             String    @id @default(cuid())
+  organizationId String
+  code           String    @unique
+  email          String?
+  roleKey        RoleKey   @default(STUDENT)
+  createdById    String
+  usedAt         DateTime?
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, expiresAt])
+}
+
+model Department {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  code           String
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  memberships  OrganizationMembership[]
+  categories   TicketCategory[]
+  tickets      Ticket[]
+  pmSchedules  AssetMaintenanceSchedule[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+}
+
+model Building {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  code           String
+  buildingType   String   @default("ACADEMIC")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  floors       Floor[]
+  assets       Asset[]
+  tickets      Ticket[]
+  qrTokens     QrLocationToken[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+}
+
+model Floor {
+  id          String   @id @default(cuid())
+  buildingId  String
+  label       String
+  floorNumber Int
+  createdAt   DateTime @default(now())
+
+  building Building          @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  rooms    Room[]
+  tickets  Ticket[]
+  qrTokens QrLocationToken[]
+
+  @@unique([buildingId, floorNumber])
+  @@index([buildingId])
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  floorId   String
+  name      String
+  code      String
+  roomType  String   @default("CLASSROOM")
+  createdAt DateTime @default(now())
+
+  floor    Floor             @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  assets   Asset[]
+  tickets  Ticket[]
+  qrTokens QrLocationToken[]
+
+  @@unique([floorId, code])
+  @@index([floorId])
+}
+
+model QrLocationToken {
+  id             String   @id @default(cuid())
+  organizationId String
+  buildingId     String
+  floorId        String?
+  roomId         String?
+  assetId        String?
+  tokenHash      String   @unique
+  publicToken    String   @unique
+  label          String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  building     Building     @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  floor        Floor?       @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  room         Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  asset        Asset?       @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, isActive])
+}
+
+model Asset {
+  id                String      @id @default(cuid())
+  organizationId    String
+  buildingId        String?
+  roomId            String?
+  assetCode         String
+  name              String
+  category          String
+  status            AssetStatus @default(OPERATIONAL)
+  installedAt       DateTime?
+  warrantyExpiresAt DateTime?
+  notes             String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  organization Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  building     Building?                  @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  room         Room?                      @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  schedules    AssetMaintenanceSchedule[]
+  tickets      Ticket[]
+  qrTokens     QrLocationToken[]
+
+  @@unique([organizationId, assetCode])
+  @@index([organizationId, status])
+  @@index([roomId])
+}
+
+model AssetMaintenanceSchedule {
+  id           String    @id @default(cuid())
+  assetId      String
+  departmentId String?
+  categoryId   String?
+  title        String
+  intervalDays Int
+  nextDueAt    DateTime
+  lastRunAt    DateTime?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  asset      Asset           @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  department Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  category   TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, nextDueAt])
+}
+
+model TicketCategory {
+  specialists OrganizationMembership[]
+  id             String   @id @default(cuid())
+  organizationId String
+  departmentId   String?
+  name           String
+  slug           String
+  description    String?
+  createdAt      DateTime @default(now())
+
+  organization Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   Department?                @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  tickets      Ticket[]
+  slaPolicies  SlaPolicy[]
+  pmSchedules  AssetMaintenanceSchedule[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+model SlaPolicy {
+  id                     String         @id @default(cuid())
+  organizationId         String
+  categoryId             String?
+  priority               TicketPriority
+  acknowledgementMinutes Int
+  resolutionMinutes      Int
+  workingHoursOnly       Boolean        @default(false)
+  workdayStartHour       Int            @default(8)
+  workdayEndHour         Int            @default(20)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category     TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, priority, categoryId])
+}
+
+model Ticket {
+  id                 String         @id @default(cuid())
+  ticketNumber       String         @unique
+  organizationId     String
+  reporterId         String
+  categoryId         String
+  departmentId       String?
+  buildingId         String?
+  floorId            String?
+  roomId             String?
+  assetId            String?
+  locationNote       String?
+  title              String
+  description        String
+  aiSummary          String?
+  sourceChannel      String         @default("WEB")
+  languageHint       String?
+  status             TicketStatus   @default(OPEN)
+  priority           TicketPriority @default(MEDIUM)
+  resolutionSummary  String?
+  materialsUsed      String?
+  idempotencyKey     String?
+  acknowledgementDue DateTime?
+  resolutionDueAt    DateTime?
+  acknowledgedAt     DateTime?
+  resolutionSubmittedAt DateTime?
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+  reopenCount        Int            @default(0)
+  isEscalated        Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reporter        User                  @relation("TicketReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  category        TicketCategory        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  department      Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  building        Building?             @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  floor           Floor?                @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  room            Room?                 @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  asset           Asset?                @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  assignments     TicketAssignment[]
+  comments        TicketComment[]
+  attachments     TicketAttachment[]
+  statusHistory   TicketStatusHistory[]
+  incidentMembers IncidentGroupMember[]
+  slaJobs         SlaJob[]
+  escalations     Escalation[]
+  feedbacks       Feedback[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, priority])
+  @@index([organizationId, buildingId])
+  @@index([organizationId, categoryId])
+  @@index([organizationId, departmentId])
+  @@index([reporterId, createdAt])
+  @@index([resolutionDueAt])
+}
+
+model TicketAssignment {
+  id           String    @id @default(cuid())
+  ticketId     String
+  technicianId String
+  assignedById String?
+  isActive     Boolean   @default(true)
+  acceptedAt   DateTime?
+  rejectedAt   DateTime?
+  rejectReason String?
+  assignedAt   DateTime  @default(now())
+
+  ticket     Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  technician User   @relation("TicketTechnician", fields: [technicianId], references: [id], onDelete: Restrict)
+  assignedBy User?  @relation("TicketAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, isActive])
+  @@index([technicianId, isActive])
+}
+
+model TicketComment {
+  id         String   @id @default(cuid())
+  ticketId   String
+  authorId   String
+  body       String
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketAttachment {
+  id          String         @id @default(cuid())
+  ticketId    String
+  uploadedById String
+  kind        AttachmentKind @default(COMPLAINT_PHOTO)
+  storageKey  String         @unique
+  originalName String
+  mimeType    String
+  sizeBytes   Int
+  createdAt   DateTime       @default(now())
+
+  ticket     Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  uploadedBy User   @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId])
+}
+
+model TicketStatusHistory {
+  id         String        @id @default(cuid())
+  ticketId   String
+  fromStatus TicketStatus?
+  toStatus   TicketStatus
+  changedById String
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime      @default(now())
+
+  ticket    Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  changedBy User   @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketIncidentGroup {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  summary        String?
+  status         String   @default("OPEN")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      IncidentGroupMember[]
+
+  @@index([organizationId, status])
+}
+
+model IncidentGroupMember {
+  groupId  String
+  ticketId String
+  addedAt  DateTime @default(now())
+
+  group  TicketIncidentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  ticket Ticket              @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, ticketId])
+  @@index([ticketId])
+}
+
+model SlaJob {
+  id             String       @id @default(cuid())
+  ticketId       String
+  jobType        SlaJobType
+  idempotencyKey String       @unique
+  scheduledFor   DateTime
+  status         SlaJobStatus @default(SCHEDULED)
+  attempts       Int          @default(0)
+  lastError      String?
+  processedAt    DateTime?
+  createdAt      DateTime     @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledFor])
+  @@index([ticketId])
+}
+
+model Escalation {
+  id             String   @id @default(cuid())
+  ticketId       String
+  level          Int      @default(1)
+  reason         String
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+model Notification {
+  id             String    @id @default(cuid())
+  organizationId String?
+  userId         String
+  ticketId       String?
+  eventType      String
+  title          String
+  body           String
+  metadata       Json?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+model Feedback {
+  id               String   @id @default(cuid())
+  ticketId         String
+  userId           String
+  closureCycle     Int      @default(1)
+  rating           Int
+  comments         String?
+  issueFixed       Boolean
+  wouldReportAgain Boolean
+  createdAt        DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, userId, closureCycle])
+  @@index([ticketId])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  actorId        String?
+  action         String
+  entityType     String
+  entityId       String
+  details        Json?
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actor        User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+}

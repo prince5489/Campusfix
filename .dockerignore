@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/dist
+**/.env*
+**/*.log
+**/*.key
+**/*.pem
+**/uploads
+**/test-results
+**/.npmrc
+.git
+.local
+tmp
+output
+PREVIEW.md

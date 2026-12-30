@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.*
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Local uploads fallback
+apps/api/uploads/
+
+# Environment variables (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# OS & editor
+.DS_Store
+*.log
+/.local/
+
+# Machine-specific launchers, demo guides, reports and scratch data
+/PREVIEW.md
+/Start CampusFix.command
+/scripts/start-local.sh
+/output/
+/tmp/
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.dump
+*.bak
+.npmrc
+.aws/
+.vercel/

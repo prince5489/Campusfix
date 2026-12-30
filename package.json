@@ -1,0 +1,30 @@
+{
+  "name": "campusfix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CampusFix — Multi-Tenant Smart Campus Operations & Maintenance Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@campusfix/api",
+    "dev:web": "npm run dev --workspace=@campusfix/web",
+    "build:shared": "npm run build --workspace=@campusfix/shared",
+    "build:api": "npm run build --workspace=@campusfix/api",
+    "build:web": "npm run build --workspace=@campusfix/web",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "typecheck": "npm run typecheck --workspace=@campusfix/shared && npm run typecheck --workspace=@campusfix/api && npm run typecheck --workspace=@campusfix/web",
+    "lint": "npm run lint --workspace=@campusfix/web",
+    "test": "npm run test --workspace=@campusfix/shared && npm run test --workspace=@campusfix/api",
+    "test:e2e": "npm run test:e2e --workspace=@campusfix/web",
+    "db:generate": "npm run db:generate --workspace=@campusfix/api",
+    "db:migrate": "npm run db:migrate --workspace=@campusfix/api",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=@campusfix/api",
+    "db:seed": "npm run db:seed --workspace=@campusfix/api",
+    "preview:web": "npm run preview:web --workspace=@campusfix/web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
