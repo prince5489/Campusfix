@@ -5,6 +5,22 @@ import { AppError } from "../config/errors.js";
 import { logger } from "../config/logger.js";
 
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
+  // Never log parser messages, which can include parts of the request body.
+  if (err instanceof Error && "type" in err) {
+    if (err.type === "entity.parse.failed") {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_JSON", message: "Send a valid JSON object or array." },
+      });
+    }
+    if (err.type === "entity.too.large") {
+      return res.status(413).json({
+        success: false,
+        error: { code: "BODY_TOO_LARGE", message: "Request body exceeds the size limit." },
+      });
+    }
+  }
+
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
       success: false,
