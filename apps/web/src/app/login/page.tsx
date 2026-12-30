@@ -122,7 +122,7 @@ export default function LoginPage() {
         <Card className="p-4">
           <details>
             <summary className="cursor-pointer text-sm font-semibold">Try a demo account</summary>
-            <p className="mt-2 text-xs text-gray-600">Pick a role and enter your local demo password.</p>
+            <p className="mt-2 text-xs text-gray-600">Select a role. The project owner’s demo password is required.</p>
             <div className="mt-2 grid gap-1.5">
               {DEMO_ACCOUNTS.map((acc) => (
                 <button
