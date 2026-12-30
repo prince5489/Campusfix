@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.mycampusfix.android",
+    "sha256_cert_fingerprints": ["12:41:5E:A7:7A:7D:3C:E5:ED:8A:B7:11:F8:4D:5A:3D:11:08:67:F1:58:EE:F3:71:0E:4C:33:FC:43:4A:41:25"]
+  }
+}]

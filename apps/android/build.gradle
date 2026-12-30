@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' version '8.9.2' }
+
+android {
+    namespace 'app.mycampusfix.android'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.mycampusfix.android'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            def folder = file('../../.local/android')
+            storeFile = new File(folder, 'campusfix.p12')
+            keyAlias = 'campusfix'
+            def pass = new File(folder, 'signing.pass')
+            if (pass.exists()) {
+                storePassword = pass.text.trim()
+                keyPassword = storePassword
+            }
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.release }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+    implementation "androidx.browser:browser:1.9.0"
+}

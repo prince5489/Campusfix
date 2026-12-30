@@ -1,0 +1,6 @@
+<resources>
+    <color name="lavender">#D7CBFF</color>
+    <string name="asset_statements" translatable="false"><![CDATA[
+      [{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"web","site":"https://mycampusfix.vercel.app"}}]
+    ]]></string>
+</resources>
